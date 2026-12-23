@@ -9,6 +9,7 @@ targets = {
  "cdn_client_type":"https://cdn.tsetmc.com/api/ClientType/GetClientTypeAll",
  "legacy_marketwatch":"https://old.tsetmc.com/tsev2/excel/MarketWatchPlus.aspx?d=0",
  "tsetmc_home":"https://www.tsetmc.com",
+ "tse_gateway":"https://webgw.tse.ir",
  "google_control":"https://www.google.com"
 }
 headers={"User-Agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131 Safari/537.36",
