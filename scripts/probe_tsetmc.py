@@ -1,4 +1,4 @@
-import json, time
+import concurrent.futures, json, time
 from datetime import datetime, timezone
 from pathlib import Path
 import requests
@@ -14,12 +14,12 @@ targets = {
 headers={"User-Agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131 Safari/537.36",
          "Accept":"application/json,text/plain,*/*","Referer":"https://www.tsetmc.com/"}
 out=Path("output"); out.mkdir(exist_ok=True)
-report={"checked_at_utc":datetime.now(timezone.utc).isoformat(),"endpoints":{}}
-s=requests.Session()
-for name,url in targets.items():
+
+def check(item):
+    name,url=item
     t=time.monotonic(); d={"url":url}
     try:
-        r=s.get(url,headers=headers,timeout=(10,25))
+        r=requests.get(url,headers=headers,timeout=(4,7))
         d.update(status=r.status_code,elapsed_sec=round(time.monotonic()-t,2),
                  content_type=r.headers.get("content-type",""),bytes=len(r.content))
         try:
@@ -34,7 +34,11 @@ for name,url in targets.items():
                 (out/"legacy_marketwatch_sample.txt").write_text(r.text[:10000],encoding="utf-8")
     except Exception as e:
         d.update(error=type(e).__name__+": "+str(e),elapsed_sec=round(time.monotonic()-t,2))
-    report["endpoints"][name]=d
     print(name, d.get("status",d.get("error")),flush=True)
+    return name,d
+
+with concurrent.futures.ThreadPoolExecutor(max_workers=6) as pool:
+    results=dict(pool.map(check,targets.items()))
+report={"checked_at_utc":datetime.now(timezone.utc).isoformat(),"endpoints":results}
 (out/"probe_report.json").write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf-8")
 print("saved output/probe_report.json",flush=True)
